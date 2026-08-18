@@ -1,0 +1,643 @@
+/*
+ * WakeSnap 全局样式：深色主题（夜间闹钟场景）、移动端优先、简洁不花哨。
+ * 全部使用 CSS 变量 + 少量语义化类名，不引入任何 UI 框架。
+ */
+:root {
+  --bg: #0b1020;
+  --card: #141a30;
+  --card-2: #1b2340;
+  --line: rgba(255, 255, 255, 0.09);
+  --text: #e8ecf8;
+  --muted: #8f97b3;
+  --accent: #4f7cff;
+  --danger: #ef4444;
+  --ok: #22c55e;
+  --warn: #fbbf24;
+  --warn-bg: rgba(245, 158, 11, 0.12);
+  --radius: 14px;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei',
+    sans-serif;
+  line-height: 1.5;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+h1 {
+  font-size: 20px;
+}
+h2 {
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+p {
+  margin: 8px 0;
+}
+
+/* —— 通用工具类 —— */
+.mono {
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 12px;
+}
+.big {
+  font-size: 30px;
+}
+.danger-text {
+  color: #f87171;
+}
+.ok-text {
+  color: var(--ok);
+}
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  gap: 12px;
+  text-align: center;
+}
+.center-text {
+  text-align: center;
+}
+
+/* —— 页面容器（移动优先，桌面居中限宽） —— */
+.container {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 16px 14px 40px;
+}
+@media (min-width: 768px) {
+  .container {
+    padding: 28px 20px 60px;
+  }
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin: 12px 0;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0 12px;
+}
+
+/* —— 首页时钟 —— */
+.clock-time {
+  font-size: 56px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 2px;
+}
+.clock-next {
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 4px;
+}
+.clock-next b {
+  color: var(--text);
+  font-size: 16px;
+}
+
+/* —— 通知框（风险提示） —— */
+.notice {
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.notice-warn {
+  background: var(--warn-bg);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+.notice-warn .notice-text {
+  margin: 0;
+  color: var(--warn);
+  font-weight: 600;
+}
+.notice-warn .notice-list {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.notice-warn .notice-list li {
+  margin: 4px 0;
+}
+
+/* —— 闹钟条目 —— */
+.alarm-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin: 10px 0;
+}
+.alarm-item.off {
+  opacity: 0.5;
+}
+.alarm-main {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+}
+.alarm-time {
+  font-size: 32px;
+  font-weight: 700;
+}
+.alarm-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.alarm-ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/* —— 开关 —— */
+.switch {
+  width: 52px;
+  height: 30px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  position: relative;
+  cursor: pointer;
+  padding: 0;
+  flex: none;
+}
+.switch-dot {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left 0.15s;
+}
+.switch.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.switch.on .switch-dot {
+  left: 25px;
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 14px;
+}
+
+/* —— 按钮 —— */
+.btn {
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  border-radius: 10px;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.btn-danger {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #f87171;
+}
+.btn-ghost {
+  background: transparent;
+}
+.btn-sm {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.btn-lg {
+  padding: 14px 20px;
+  font-size: 16px;
+}
+.btn-block {
+  width: 100%;
+}
+.btn:disabled {
+  opacity: 0.5;
+}
+
+/* —— 表单 —— */
+.field {
+  display: block;
+  margin: 14px 0;
+}
+.field > span {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.time-input,
+.text-input {
+  width: 100%;
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  padding: 10px 12px;
+  font-size: 16px;
+}
+.time-input {
+  font-size: 24px;
+  font-weight: 700;
+}
+.text-input {
+  font-size: 14px;
+}
+.slider {
+  width: 100%;
+  accent-color: var(--accent);
+  height: 28px;
+}
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.chip-on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* —— 编辑弹层（移动端底部抽屉，桌面居中） —— */
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 50;
+}
+.modal-sheet {
+  background: var(--card);
+  width: 100%;
+  max-width: 520px;
+  max-height: 88vh;
+  overflow-y: auto;
+  border-radius: 18px 18px 0 0;
+  padding: 16px 16px 28px;
+}
+@media (min-width: 768px) {
+  .modal-mask {
+    align-items: center;
+  }
+  .modal-sheet {
+    border-radius: 18px;
+  }
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.modal-foot {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.modal-foot .btn-primary {
+  flex: 1;
+}
+
+/* —— 任务模式选择卡片 —— */
+.mode-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.mode-card {
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  border-radius: 12px;
+  padding: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+.mode-card b {
+  display: block;
+  font-size: 15px;
+}
+.mode-card i {
+  display: block;
+  font-style: normal;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.mode-card.on {
+  border-color: var(--accent);
+  background: rgba(79, 124, 255, 0.15);
+}
+
+/* —— 相机与任务区 —— */
+.task-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.video-wrap {
+  position: relative;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #000;
+  aspect-ratio: 4 / 3;
+}
+.task-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.task-video.mirror {
+  transform: scaleX(-1);
+}
+.overlay-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.video-error,
+.video-loading,
+.video-blocked {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  font-size: 14px;
+  background: rgba(0, 0, 0, 0.65);
+}
+.video-blocked {
+  color: var(--warn);
+}
+.cam-ops {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.ref-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.ref-strip img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  flex: none;
+}
+.ref-box img {
+  width: 100%;
+  max-height: 200px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #000;
+}
+.ref-cam .task-video {
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+}
+.task-guide {
+  text-align: center;
+}
+
+/* —— 目标横幅（物体识别） —— */
+.target-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(79, 124, 255, 0.14);
+  border: 1px solid rgba(79, 124, 255, 0.4);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+.target-emoji {
+  font-size: 40px;
+  flex: none;
+}
+.target-banner b {
+  font-size: 18px;
+  display: block;
+}
+.target-banner i {
+  font-style: normal;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* —— 相似度 / 置信度进度条 —— */
+.sim-bar-wrap {
+  margin: 2px 0;
+}
+.sim-bar {
+  position: relative;
+  height: 14px;
+  background: var(--card-2);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.sim-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.25s;
+  border-radius: 7px;
+}
+.sim-fill.ok {
+  background: var(--ok);
+}
+.sim-threshold {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 3px;
+  background: var(--warn);
+}
+.sim-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+  text-align: center;
+}
+
+/* —— 响铃页（全屏接管） —— */
+.ring-page {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 14px calc(16px + env(safe-area-inset-bottom));
+  z-index: 40;
+  overflow-y: auto;
+  animation: ring-pulse 1.2s ease-in-out infinite;
+}
+@keyframes ring-pulse {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 0 rgba(239, 68, 68, 0);
+  }
+  50% {
+    box-shadow: inset 0 0 0 6px rgba(239, 68, 68, 0.35);
+  }
+}
+.ring-head {
+  text-align: center;
+  padding: 6px 0 10px;
+}
+.ring-time {
+  font-size: 44px;
+  font-weight: 800;
+}
+.ring-label {
+  color: var(--muted);
+  font-size: 15px;
+}
+.ring-foot {
+  margin-top: auto;
+  padding-top: 14px;
+}
+.ring-page.success {
+  animation: none;
+}
+.success-icon {
+  font-size: 64px;
+}
+
+/* —— 长按紧急关闭 —— */
+.hold-btn {
+  position: relative;
+  width: 100%;
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  background: transparent;
+  color: var(--muted);
+  border-radius: 12px;
+  padding: 13px;
+  font-size: 13px;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+}
+.hold-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgba(239, 68, 68, 0.35);
+}
+.hold-text {
+  position: relative;
+}
+
+/* —— 设置页 —— */
+.target-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.target-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.target-list li:last-child {
+  border-bottom: none;
+}
+.target-list li.disabled > span:first-child {
+  opacity: 0.45;
+}
+.about {
+  text-align: center;
+  padding: 18px 0;
+}
+.keep-tip {
+  text-align: center;
+  margin-top: 14px;
+}
