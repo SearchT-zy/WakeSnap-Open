@@ -18,7 +18,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: 'cover',
-  themeColor: '#0b1020',
+  themeColor: '#070b1c',
 }
 
 /** 根布局：所有页面都会挂载全局闹钟调度器（计时/到点跳转/音频解锁） */

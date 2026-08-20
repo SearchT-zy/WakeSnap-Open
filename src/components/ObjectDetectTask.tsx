@@ -165,8 +165,14 @@ export default function ObjectDetectTask({ settings, onSuccess }: Props) {
   if (modelState === 'error') {
     return (
       <div className="task-guide card">
+        <div className="guide-emoji">🛰️</div>
         <p className="danger-text">{modelError}</p>
         <p className="muted small">也可以长按页面底部的"紧急关闭"跳过本次任务。</p>
+        <div className="cam-ops">
+          <button className="btn btn-primary" onClick={() => window.location.reload()}>
+            🔄 重新加载
+          </button>
+        </div>
       </div>
     )
   }
@@ -178,8 +184,8 @@ export default function ObjectDetectTask({ settings, onSuccess }: Props) {
     <div className="task-wrap">
       {/* 目标横幅 */}
       <div className="target-banner">
-        <span className="target-emoji">{target.emoji}</span>
-        <div>
+        <span className="target-circle">{target.emoji}</span>
+        <div className="target-text">
           <b>请拍摄：{target.name}</b>
           <i>{target.note ?? '把物品放到光线充足处，正对镜头，保持约 1 秒'}</i>
         </div>
@@ -196,7 +202,10 @@ export default function ObjectDetectTask({ settings, onSuccess }: Props) {
         />
         <canvas ref={canvasRef} className="overlay-canvas" />
         {modelState === 'loading' && (
-          <div className="video-loading">AI 模型加载中…（首次约需数秒）</div>
+          <div className="video-loading">
+            <span className="spinner" />
+            AI 模型加载中…（首次约需数秒）
+          </div>
         )}
         {blocked && <div className="video-blocked">{blocked}</div>}
         {cam.state === 'error' && <div className="video-error">{cam.error}</div>}
@@ -212,9 +221,21 @@ export default function ObjectDetectTask({ settings, onSuccess }: Props) {
           <div className="sim-threshold" style={{ left: `${thr}%` }} />
         </div>
         <div className="sim-label">
-          {streak > 0
-            ? `识别中 ${streak}/${NEED_STREAK}…保持不动`
-            : `置信度 ${pct}% · 需 ≥ ${thr}%（可在设置中调整灵敏度）`}
+          {streak > 0 ? (
+            <>
+              识别中 <b className="mono ok-text">{streak}/{NEED_STREAK}</b>…保持不动
+              <span className="streak-dots">
+                {Array.from({ length: NEED_STREAK }, (_, i) => (
+                  <span key={i} className={`streak-dot ${i < streak ? 'lit' : ''}`} />
+                ))}
+              </span>
+            </>
+          ) : (
+            <>
+              置信度 <b className="mono">{pct}%</b> · 需 ≥ <b className="mono">{thr}%</b>
+              <span className="sim-hint">（可在设置中调整灵敏度）</span>
+            </>
+          )}
         </div>
       </div>
 

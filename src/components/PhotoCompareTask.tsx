@@ -42,11 +42,11 @@ export default function PhotoCompareTask({ alarm, settings, onSuccess, onSwitchT
     }
   }, [alarm.id])
 
-  // 启动相机（一次性）
+  // 参考照片就绪、取景框已挂载后才启动相机（避免黑屏竞态）
   useEffect(() => {
-    void cam.start()
+    if (refPhoto) void cam.start()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [refPhoto])
 
   // 实时相似度引导（每 400ms 比对一次，32×32 计算量极小）
   useEffect(() => {
@@ -93,6 +93,7 @@ export default function PhotoCompareTask({ alarm, settings, onSuccess, onSwitchT
   if (!refPhoto) {
     return (
       <div className="task-guide card">
+        <div className="guide-emoji">📸</div>
         <p>该闹钟还没有设置参考照片。</p>
         <p className="muted small">
           请回到首页编辑该闹钟并拍摄一张卧室参考照片；或本次先改用「物体识别」完成任务。
@@ -115,7 +116,10 @@ export default function PhotoCompareTask({ alarm, settings, onSuccess, onSwitchT
       <div className="ref-strip">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={refPhoto.dataUrl} alt="参考照片" />
-        <span>参考照片：站到相近位置拍摄</span>
+        <span>
+          参考照片
+          <i>站到相近位置拍摄，进度条变绿即达标</i>
+        </span>
       </div>
 
       {/* 实时取景 */}
@@ -127,10 +131,11 @@ export default function PhotoCompareTask({ alarm, settings, onSuccess, onSwitchT
           autoPlay
           className={`task-video ${cam.facing === 'user' ? 'mirror' : ''}`}
         />
+        {cam.state === 'starting' && <div className="video-loading">正在打开相机…</div>}
         {cam.state === 'error' && <div className="video-error">{cam.error}</div>}
       </div>
 
-      {bright < 20 && <p className="danger-text small">画面太暗，建议开灯后再拍</p>}
+      {bright < 20 && <p className="bright-warn">💡 画面太暗，建议开灯后再拍</p>}
 
       {/* 相似度进度条（黄线为需要达到的阈值） */}
       <div className="sim-bar-wrap">
@@ -142,23 +147,28 @@ export default function PhotoCompareTask({ alarm, settings, onSuccess, onSwitchT
           <div className="sim-threshold" style={{ left: `${thr}%` }} />
         </div>
         <div className="sim-label">
-          当前相似度 {pct}% · 需 ≥ {thr}%（可在设置中调整灵敏度）
+          当前相似度 <b className="mono">{pct}%</b> · 需 ≥ <b className="mono">{thr}%</b>
+          <span className="sim-hint">（可在设置中调整灵敏度）</span>
         </div>
       </div>
 
-      {result && !result.ok && <p className="danger-text">{result.text}</p>}
+      {result && !result.ok && <p className="danger-text small center-text">{result.text}</p>}
 
       <div className="cam-ops">
         <button className="btn btn-ghost" onClick={cam.switchFacing}>
           🔄 翻转
         </button>
         <button
-          className="btn btn-primary btn-lg"
+          className="shutter"
           onClick={shoot}
           disabled={cam.state !== 'ready' || !refGrid}
+          aria-label="拍摄比对"
         >
-          📸 拍摄比对
+          <span className="shutter-core">📸</span>
         </button>
+        <span className="shutter-hint">
+          {cam.state !== 'ready' ? '相机准备中…' : '点击拍摄'}
+        </span>
       </div>
     </div>
   )

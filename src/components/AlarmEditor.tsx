@@ -6,6 +6,7 @@
  * 铃声（可试听）、音量、备注、删除。全部数据即时写入 localStorage。
  */
 import { useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
 import type { Alarm, RefPhoto, TaskMode } from '@/lib/types'
 import { DAY_NAMES } from '@/lib/constants'
 import { newAlarmId } from '@/lib/alarmEngine'
@@ -53,6 +54,15 @@ export default function AlarmEditor({ alarm, onClose, onDone }: Props) {
   }, [draft.id])
   useEffect(() => () => alarmSound.stop(), [])
 
+  // 参考相机随取景框开合启停（video 先挂载，start() 才能绑定画面）
+  useEffect(() => {
+    if (refCamOpen) {
+      void cam.start()
+    } else {
+      cam.stop()
+    }
+  }, [refCamOpen, cam.start, cam.stop])
+
   const update = (patch: Partial<Alarm>) => setDraft((d) => ({ ...d, ...patch }))
 
   /** 勾选/取消某个星期 */
@@ -69,6 +79,10 @@ export default function AlarmEditor({ alarm, onClose, onDone }: Props) {
   const shootRef = () => {
     const v = cam.videoRef.current
     if (!v) return
+    if (cam.state !== 'ready') {
+      setWarn('相机还没准备好，稍等片刻再拍')
+      return
+    }
     const dataUrl = captureToDataUrl(v, 480, 0.72)
     if (!dataUrl) {
       setWarn('拍摄失败，请稍候重试')
@@ -80,7 +94,7 @@ export default function AlarmEditor({ alarm, onClose, onDone }: Props) {
       return
     }
     setRefPhoto(photo)
-    setRefCamOpen(false)
+    setRefCamOpen(false) // 触发 useEffect 自动释放相机
     setWarn('')
   }
 
@@ -117,28 +131,36 @@ export default function AlarmEditor({ alarm, onClose, onDone }: Props) {
 
   return (
     <div className="modal-mask" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal-sheet">
+      <div className="modal-sheet" role="dialog" aria-modal="true" aria-label={isNew ? '新增闹钟' : '编辑闹钟'}>
+        <div className="modal-handle" />
         <div className="modal-head">
-          <h3>{isNew ? '新增闹钟' : '编辑闹钟'}</h3>
+          <h3>{isNew ? '＋ 新增闹钟' : '✎ 编辑闹钟'}</h3>
           <button className="btn btn-ghost btn-sm" onClick={onClose}>
             关闭
           </button>
         </div>
 
         {/* 时间 */}
-        <label className="field">
-          <span>时间</span>
+        <div className="form-section">
+          <div className="section-head">
+            <span className="ico">🕐</span>
+            <span>时间</span>
+          </div>
           <input
             type="time"
             className="time-input"
             value={draft.time}
             onChange={(e) => update({ time: e.target.value })}
           />
-        </label>
+        </div>
 
         {/* 重复星期 */}
-        <div className="field">
-          <span>重复（不勾选 = 每天）</span>
+        <div className="form-section">
+          <div className="section-head">
+            <span className="ico">📅</span>
+            <span>重复</span>
+            <span className="muted small">（不勾选 = 每天）</span>
+          </div>
           <div className="chip-row">
             {DAY_NAMES.map((name, day) => (
               <button
@@ -153,8 +175,11 @@ export default function AlarmEditor({ alarm, onClose, onDone }: Props) {
         </div>
 
         {/* 任务模式 */}
-        <div className="field">
-          <span>关闭闹铃需要完成的任务</span>
+        <div className="form-section">
+          <div className="section-head">
+            <span className="ico">🎯</span>
+            <span>关闭闹铃需要完成的任务</span>
+          </div>
           <div className="mode-row">
             <button
               className={`mode-card ${draft.taskMode === 'photo' ? 'on' : ''}`}
@@ -165,7 +190,10 @@ export default function AlarmEditor({ alarm, onClose, onDone }: Props) {
             </button>
             <button
               className={`mode-card ${draft.taskMode === 'object' ? 'on' : ''}`}
-              onClick={() => update({ taskMode: 'object' as TaskMode })}
+              onClick={() => {
+                update({ taskMode: 'object' as TaskMode })
+                setRefCamOpen(false) // 关闭可能仍开着的参考相机
+              }}
             >
               <b>🎯 物体识别</b>
               <i>随机指定物品，AI 认可才算完成</i>
@@ -175,8 +203,12 @@ export default function AlarmEditor({ alarm, onClose, onDone }: Props) {
 
         {/* 拍照打卡：参考照片管理 */}
         {draft.taskMode === 'photo' && (
-          <div className="field">
-            <span>参考照片（仅保存在本机浏览器）</span>
+          <div className="form-section">
+            <div className="section-head">
+              <span className="ico">📸</span>
+              <span>参考照片</span>
+              <span className="muted small">（仅保存在本机浏览器）</span>
+            </div>
             {refCamOpen ? (
               <div className="ref-cam">
                 <video ref={cam.videoRef} playsInline muted autoPlay className="task-video" />
@@ -187,16 +219,11 @@ export default function AlarmEditor({ alarm, onClose, onDone }: Props) {
                   <button className="btn btn-primary" onClick={shootRef}>
                     📸 拍摄
                   </button>
-                  <button
-                    className="btn btn-ghost"
-                    onClick={() => {
-                      setRefCamOpen(false)
-                      cam.stop()
-                    }}
-                  >
+                  <button className="btn btn-ghost" onClick={() => setRefCamOpen(false)}>
                     取消
                   </button>
                 </div>
+                {cam.state === 'starting' && <p className="muted small center-text">正在打开相机…</p>}
                 {cam.state === 'error' && <p className="danger-text small">{cam.error}</p>}
               </div>
             ) : refPhoto ? (
@@ -231,8 +258,12 @@ export default function AlarmEditor({ alarm, onClose, onDone }: Props) {
         )}
 
         {/* 铃声（选中即试听） */}
-        <div className="field">
-          <span>铃声（选中即试听）</span>
+        <div className="form-section">
+          <div className="section-head">
+            <span className="ico">🔔</span>
+            <span>铃声</span>
+            <span className="muted small">（选中即试听）</span>
+          </div>
           <div className="chip-row">
             {RINGTONES.map((r) => (
               <button
@@ -251,25 +282,33 @@ export default function AlarmEditor({ alarm, onClose, onDone }: Props) {
         </div>
 
         {/* 音量 */}
-        <label className="field">
-          <span>音量 {Math.round(draft.volume * 100)}%</span>
+        <div className="form-section">
+          <div className="section-head">
+            <span className="ico">🔊</span>
+            <span>音量 {Math.round(draft.volume * 100)}%</span>
+          </div>
           <input
             type="range"
             min={0}
             max={100}
             value={Math.round(draft.volume * 100)}
             className="slider"
+            style={{ '--val': `${Math.round(draft.volume * 100)}%` } as CSSProperties}
             onChange={(e) => {
               const v = Number(e.target.value) / 100
               update({ volume: v })
               alarmSound.start(draft.ringtone, v)
             }}
           />
-        </label>
+        </div>
 
         {/* 备注 */}
-        <label className="field">
-          <span>备注（可选，如"起床上班"）</span>
+        <div className="form-section">
+          <div className="section-head">
+            <span className="ico">📝</span>
+            <span>备注</span>
+            <span className="muted small">（可选，如"起床上班"）</span>
+          </div>
           <input
             type="text"
             className="text-input"
@@ -277,7 +316,7 @@ export default function AlarmEditor({ alarm, onClose, onDone }: Props) {
             value={draft.label}
             onChange={(e) => update({ label: e.target.value })}
           />
-        </label>
+        </div>
 
         {warn && <p className="danger-text small">{warn}</p>}
 

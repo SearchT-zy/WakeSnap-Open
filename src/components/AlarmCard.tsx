@@ -11,10 +11,14 @@ interface Props {
   onEdit: (alarm: Alarm) => void
 }
 
-/** 任务模式显示名 */
+/** 任务模式显示名与徽标配色 */
 const MODE_LABEL: Record<Alarm['taskMode'], string> = {
   photo: '📷 拍照打卡',
   object: '🎯 物体识别',
+}
+const MODE_BADGE: Record<Alarm['taskMode'], string> = {
+  photo: 'badge badge-photo',
+  object: 'badge badge-object',
 }
 
 export default function AlarmCard({ alarm, onToggle, onEdit }: Props) {
@@ -28,9 +32,9 @@ export default function AlarmCard({ alarm, onToggle, onEdit }: Props) {
       >
         <div className="alarm-time mono">{alarm.time}</div>
         <div className="alarm-meta">
+          <span className={MODE_BADGE[alarm.taskMode]}>{MODE_LABEL[alarm.taskMode]}</span>
           <span>{describeDays(alarm.days)}</span>
-          <span>{MODE_LABEL[alarm.taskMode]}</span>
-          {alarm.label && <span>{alarm.label}</span>}
+          {alarm.label && <span className="alarm-label">📝 {alarm.label}</span>}
         </div>
       </button>
 

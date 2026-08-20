@@ -81,5 +81,15 @@ export function useCamera(initialFacing: CameraFacing = 'environment') {
   // 组件卸载时释放摄像头
   useEffect(() => () => stop(), [stop])
 
+  // 兜底绑定：若 start() 时 video 尚未挂载（流先就绪、video 后渲染的场景，
+  // 例如先加载参考照片再渲染取景框），在流就绪后补绑一次，避免黑屏。
+  useEffect(() => {
+    const v = videoRef.current
+    if (state === 'ready' && v && streamRef.current && v.srcObject !== streamRef.current) {
+      v.srcObject = streamRef.current
+      void v.play()
+    }
+  }, [state])
+
   return { videoRef, facing, state, error, start, stop, switchFacing }
 }

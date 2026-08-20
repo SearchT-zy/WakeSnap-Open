@@ -9,8 +9,9 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import type { Alarm, TaskMode } from '@/lib/types'
+import type { Alarm, Settings, TaskMode } from '@/lib/types'
 import { storage } from '@/lib/storage'
+import { DEFAULT_SETTINGS } from '@/lib/constants'
 import { alarmSound } from '@/lib/audio'
 import { useWakeLock } from '@/hooks/useWakeLock'
 import PhotoCompareTask from './PhotoCompareTask'
@@ -27,15 +28,17 @@ export default function RingingScreen() {
   const isTest = params.get('test') === '1'
 
   const [alarm, setAlarm] = useState<Alarm | null | undefined>(undefined) // undefined=加载中
-  const [settings, setSettings] = useState(() => storage.getSettings())
+  // 初始用默认设置（SSR/水合一致），挂载后再读取本机设置
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
   const [now, setNow] = useState(() => new Date())
   const [phase, setPhase] = useState<'task' | 'success'>('task')
   const [taskMode, setTaskMode] = useState<TaskMode | null>(null)
   const [holdPct, setHoldPct] = useState(0) // 长按进度 0~1
   const holdRef = useRef<number | null>(null)
 
-  // —— 载入闹钟并开始响铃 ——
+  // —— 载入设置与闹钟并开始响铃 ——
   useEffect(() => {
+    setSettings(storage.getSettings())
     const aid = params.get('aid')
     const found = storage.getAlarms().find((a) => a.id === aid) ?? null
     setAlarm(found)
@@ -99,17 +102,25 @@ export default function RingingScreen() {
 
   // —— 加载中 ——
   if (alarm === undefined) {
-    return <div className="ring-page center">加载中…</div>
+    return (
+      <div className="ring-page center">
+        <div className="ring-loader" />
+        <p className="muted">闹钟响起…</p>
+      </div>
+    )
   }
 
   // —— 找不到闹钟（数据被清空/链接失效） ——
   if (alarm === null) {
     return (
       <div className="ring-page center">
-        <p>闹钟数据不存在或已被删除。</p>
-        <button className="btn btn-primary" onClick={goHome}>
-          返回首页
-        </button>
+        <div className="ring-empty">
+          <div className="success-icon">🔕</div>
+          <h1>闹钟数据不存在或已被删除</h1>
+          <button className="btn btn-primary btn-lg" onClick={goHome}>
+            返回首页
+          </button>
+        </div>
       </div>
     )
   }
@@ -118,15 +129,18 @@ export default function RingingScreen() {
   if (phase === 'success') {
     return (
       <div className="ring-page center success">
-        <div className="success-icon">✅</div>
-        <h1>任务完成，闹钟已关闭</h1>
-        <p className="big mono">
-          {pad(now.getHours())}:{pad(now.getMinutes())}
-        </p>
-        {isTest && <p className="muted">（试响模式）</p>}
-        <button className="btn btn-primary btn-lg" onClick={goHome}>
-          完成
-        </button>
+        <div className="success-card">
+          <div className="success-check">✓</div>
+          <h1>任务完成</h1>
+          <p className="muted">闹钟已关闭，恭喜完成打卡！</p>
+          <p className="success-time mono">
+            {pad(now.getHours())}:{pad(now.getMinutes())}
+          </p>
+          {isTest && <p className="muted small">（试响模式）</p>}
+          <button className="btn btn-primary btn-lg btn-block" onClick={goHome}>
+            回到首页
+          </button>
+        </div>
       </div>
     )
   }
@@ -135,11 +149,13 @@ export default function RingingScreen() {
   return (
     <div className="ring-page">
       <header className="ring-head">
+        <div className="alarm-emoji">⏰</div>
         <div className="ring-time mono">
           {pad(now.getHours())}:{pad(now.getMinutes())}
         </div>
         <div className="ring-label">
-          {isTest ? '🧪 试响模式 · ' : ''}⏰ {alarm.label || '起床啦！'}
+          {isTest ? '🧪 试响模式 · ' : ''}
+          {alarm.label || '起床啦！'}
         </div>
       </header>
 
@@ -162,6 +178,7 @@ export default function RingingScreen() {
           onPointerUp={cancelHold}
           onPointerLeave={cancelHold}
           onPointerCancel={cancelHold}
+          onContextMenu={(e) => e.preventDefault()}
         >
           <span className="hold-fill" style={{ width: `${holdPct * 100}%` }} />
           <span className="hold-text">紧急关闭 · 长按 5 秒（放弃本次任务）</span>

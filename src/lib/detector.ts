@@ -55,12 +55,3 @@ export function getDetector(): Promise<ObjectDetector> {
   }
   return detectorPromise
 }
-
-/** 对视频帧执行检测。timestamp 必须单调递增（毫秒） */
-export function detectFrame(
-  detector: ObjectDetector,
-  video: HTMLVideoElement,
-  timestampMs: number
-) {
-  return detector.detectForVideo(video, timestampMs)
-}

@@ -6,11 +6,15 @@
  */
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import type { CSSProperties } from 'react'
 import type { Settings } from '@/lib/types'
 import { storage } from '@/lib/storage'
 import { RINGTONES, alarmSound } from '@/lib/audio'
-import { objectThreshold, photoThreshold, TARGET_OBJECTS } from '@/lib/constants'
+import { DEFAULT_SETTINGS, objectThreshold, photoThreshold, TARGET_OBJECTS } from '@/lib/constants'
 import RiskNotice from '@/components/RiskNotice'
+
+/** 给滑块注入进度填充比例（自定义属性 --val，配合 CSS 渐变轨道） */
+const sliderStyle = (val: number): CSSProperties => ({ '--val': `${val}%` } as CSSProperties)
 
 export default function SettingsPage() {
   const [s, setS] = useState<Settings | null>(null)
@@ -26,7 +30,10 @@ export default function SettingsPage() {
   if (!s) {
     return (
       <main className="page container">
-        <p className="muted">加载中…</p>
+        <div className="center">
+          <span className="spinner" />
+          <p className="muted">加载中…</p>
+        </div>
       </main>
     )
   }
@@ -52,13 +59,14 @@ export default function SettingsPage() {
   const clearAll = () => {
     if (!window.confirm('将删除全部闹钟、参考照片与设置（不可恢复），确定？')) return
     storage.clearAll()
+    setS({ ...DEFAULT_SETTINGS })
     setCleared(true)
   }
 
   return (
     <main className="page container">
       <header className="topbar">
-        <h1>⚙️ 设置</h1>
+        <h1 className="logo">⚙️ 设置</h1>
         <Link className="btn btn-ghost btn-sm" href="/">
           ← 返回
         </Link>
@@ -66,10 +74,12 @@ export default function SettingsPage() {
 
       {/* 识别灵敏度 */}
       <section className="card">
-        <h2>识别灵敏度</h2>
+        <h2 className="card-title">
+          <span className="ico">🎚️</span>识别灵敏度
+        </h2>
         <label className="field">
           <span>
-            拍照比对灵敏度：{s.photoSensitivity}（需相似度 ≥{' '}
+            拍照比对灵敏度：<b className="mono">{s.photoSensitivity}</b>（需相似度 ≥{' '}
             {Math.round(photoThreshold(s.photoSensitivity) * 100)}%）
           </span>
           <input
@@ -78,12 +88,13 @@ export default function SettingsPage() {
             min={0}
             max={100}
             value={s.photoSensitivity}
+            style={sliderStyle(s.photoSensitivity)}
             onChange={(e) => update({ photoSensitivity: Number(e.target.value) })}
           />
         </label>
         <label className="field">
           <span>
-            物体识别灵敏度：{s.objectSensitivity}（需置信度 ≥{' '}
+            物体识别灵敏度：<b className="mono">{s.objectSensitivity}</b>（需置信度 ≥{' '}
             {Math.round(objectThreshold(s.objectSensitivity) * 100)}%）
           </span>
           <input
@@ -92,6 +103,7 @@ export default function SettingsPage() {
             min={0}
             max={100}
             value={s.objectSensitivity}
+            style={sliderStyle(s.objectSensitivity)}
             onChange={(e) => update({ objectSensitivity: Number(e.target.value) })}
           />
         </label>
@@ -102,7 +114,9 @@ export default function SettingsPage() {
 
       {/* 铃声与音量 */}
       <section className="card">
-        <h2>铃声与音量</h2>
+        <h2 className="card-title">
+          <span className="ico">🔔</span>铃声与音量
+        </h2>
         <div className="field">
           <span>默认铃声（新闹钟的初始值；已存闹钟可在编辑里单独设置）</span>
           <div className="chip-row">
@@ -122,13 +136,16 @@ export default function SettingsPage() {
           </div>
         </div>
         <label className="field">
-          <span>默认音量：{Math.round(s.volume * 100)}%</span>
+          <span>
+            默认音量：<b className="mono">{Math.round(s.volume * 100)}%</b>
+          </span>
           <input
             className="slider"
             type="range"
             min={0}
             max={100}
             value={Math.round(s.volume * 100)}
+            style={sliderStyle(Math.round(s.volume * 100))}
             onChange={(e) => {
               const v = Number(e.target.value) / 100
               update({ volume: v })
@@ -143,7 +160,9 @@ export default function SettingsPage() {
 
       {/* 防作弊与体验 */}
       <section className="card">
-        <h2>防作弊与体验</h2>
+        <h2 className="card-title">
+          <span className="ico">🛡️</span>防作弊与体验
+        </h2>
         <div className="switch-row">
           <span>屏幕反光检测（拦截拿另一台手机对镜头作弊，基础版）</span>
           <button
@@ -172,11 +191,14 @@ export default function SettingsPage() {
 
       {/* 目标物体一览 */}
       <section className="card">
-        <h2>目标物体一览（物体识别模式）</h2>
+        <h2 className="card-title">
+          <span className="ico">🎯</span>目标物体一览（物体识别模式）
+        </h2>
         <ul className="target-list">
           {TARGET_OBJECTS.map((t) => (
             <li key={t.key} className={t.labels.length ? '' : 'disabled'}>
-              <span>
+              <span className="target-name">
+                <span className={`dot ${t.labels.length ? 'dot-ok' : 'dot-off'}`} />
                 {t.emoji} {t.name}
               </span>
               <span className="muted small">{t.note ?? (t.labels.length ? '可识别' : '')}</span>
@@ -187,24 +209,28 @@ export default function SettingsPage() {
 
       {/* 风险提示（详细版） */}
       <section className="card">
-        <h2>⚠️ 风险提示（务必阅读）</h2>
+        <h2 className="card-title">
+          <span className="ico">⚠️</span>风险提示（务必阅读）
+        </h2>
         <RiskNotice detailed />
       </section>
 
       {/* 数据管理 */}
-      <section className="card">
-        <h2>数据管理</h2>
+      <section className="card danger-card">
+        <h2 className="card-title">
+          <span className="ico">🗄️</span>数据管理
+        </h2>
         <p className="muted small">
           全部数据（闹钟、参考照片、设置）仅保存在本机浏览器 localStorage，服务器不存储任何内容。
         </p>
         <button className="btn btn-danger" onClick={clearAll}>
           🗑 清空全部本地数据
         </button>
-        {cleared && <p className="ok-text small">已清空。刷新页面将以默认设置运行。</p>}
+        {cleared && <p className="ok-text small">已清空。当前页面已恢复默认设置。</p>}
       </section>
 
       <footer className="about muted small">
-        <p>WakeSnap-Open · v1.0.0 · MIT 开源协议</p>
+        <p>⏰ WakeSnap-Open · v1.0.0 · MIT 开源协议</p>
         <p>
           本开源版本为 PWA 演示；商业增强版（原生 App、可靠后台响铃等）见 README 中的链接说明。
         </p>
